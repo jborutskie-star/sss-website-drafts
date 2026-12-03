@@ -638,3 +638,7 @@ a { color: inherit; }
   *, *::before, *::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; animation: none !important; }
 }
 .sched__title { margin-bottom: clamp(20px, 2.4vw, 32px); }
+
+.sched__per { font: 400 1rem/1 var(--sans); color: var(--fg-2); }
+a.kit__add { text-decoration: none; }
+.p-qty[hidden] { display: none; }
