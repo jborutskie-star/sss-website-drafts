@@ -1,5 +1,5 @@
 /* Secured Safety Solutions, version 2 "Dark tactical".
-   Plain JS, no build step. KITS and SESSIONS are the only data; every component
+   Plain JS, no build step. KITS is the only data; every component
    renders from them, so the pages map onto Shopify products and variants later. */
 (() => {
   'use strict';
@@ -7,7 +7,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const money = n => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  const money = n => (n == null ? 'Priced to order' : n.toLocaleString('en-US', { style: 'currency', currency: 'USD' }));
   const tbc = t => `<span class="tbc">[${t}]</span>`;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const body = document.body;
@@ -61,10 +61,10 @@
       contents: [['CAT Tourniquet', '2'], ['QuikClot', '2'], ['HyFin Chest Seal', '4'], ['Compressed Gauze', '2'], ['Pressure Dressing', '2'], ['ABD (army battle dressing) Pad', '2'], ['Gauze Roll', '3'], ['Burn Gel', '2'], ['Foil Blanket', '2'], ['Gloves', '2 pair'], ['Shears', '1'], ['Pen Light', '1']]
     },
     '16': {
-      name: '16" Trauma Box', size: '16"', code: 'SSS-16', price: 638.14, len: 16,
+      name: '16" Trauma Box', size: '16"', code: 'SSS-16', price: null, len: 16,
       photo: 'kit-16.jpg', w: 1200, h: 800,
-      who: 'For bigger boats, vehicles and team kits.',
-      pitch: 'More space. Same protection. Built for bigger boats, vehicles and team kits.',
+      who: 'The size we recommend. Customizable.',
+      pitch: 'The size we recommend. Customizable, and built for bigger boats, vehicles and team kits.',
       desc: 'Extra room for a fuller loadout, multi-person kits or bulk supplies, kept sealed, dry and organized. The larger option for offshore boats, trucks, range carts and team gear.',
       caseType: '16" hard case', whyTitle: 'Why this size works',
       why: ['Extra space for more supplies, multi-person kits or bulk items', 'Tough hard case that seals out water, salt, dust and impact', 'Still compact enough for a boat console, vehicle or gear area', 'Clear organization, so you reach what you need fast'],
@@ -108,25 +108,7 @@
     ['Tools', [['Gloves', /^Gloves/], ['Shears', /^Shears/], ['Pen Light', /^Pen Light/]]]
   ];
 
-  /* Class sessions. Every date is a sample until the client confirms the calendar. */
-  const CLASS = { name: '8-hour trauma class', price: 225.00, photo: 'responders-trauma-bag.jpg', time: '0800 to 1600' };
-  const SESSIONS = [
-    ['2026-12-05', 'Port St. Lucie'], ['2026-12-19', 'Treasure Coast'], ['2027-01-09', 'Port St. Lucie'],
-    ['2027-01-23', 'Treasure Coast'], ['2027-02-06', 'Port St. Lucie'], ['2027-03-06', 'Port St. Lucie']
-  ];
-  const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const session = ([iso, where]) => {
-    const [y, m, d] = iso.split('-').map(Number);
-    const day = new Date(y, m - 1, d).getDay();
-    return {
-      where,
-      mil: `${DAY[day].slice(0, 3)} ${String(d).padStart(2, '0')} ${MON[m - 1].slice(0, 3)} ${String(y).slice(2)}`.toUpperCase(),
-      long: `${DAY[day]}, ${MON[m - 1]} ${d}, ${y}`,
-      month: `${MON[m - 1]} ${y}`,
-      dd: String(d).padStart(2, '0')
-    };
-  };
+  const CLASS = { name: '8-hour trauma class', price: 225.00, photo: 'responders-trauma-bag.jpg' };
 
   /* ---------- Header, footer, cart drawer ---------- */
 
@@ -161,8 +143,8 @@
       <div class="wrap">
         <div class="foot__top">
           <p class="foot__tag">Preparedness that saves lives.</p>
-          <form class="form foot__signup" action="#" method="post" data-form="Thanks. You are on the list for new kits and class dates." data-empty="Enter your email address to sign up.">
-            <label for="signup-email">Get new kits and class dates by email</label>
+          <form class="form foot__signup" action="#" method="post" data-form="Thanks. You are on the list for news on kits and classes." data-empty="Enter your email address to sign up.">
+            <label for="signup-email">Get news on kits and classes by email</label>
             <div class="form__inline">
               <input id="signup-email" name="email" type="email" autocomplete="email" required>
               <button class="btn btn--line" type="submit">Sign up</button>
@@ -383,7 +365,9 @@
           <h3 class="kit__name"><a href="product.html?kit=${id}">${esc(k.name)}</a></h3>
           <p class="kit__who">${k.who}</p>
           <p class="kit__facts"><span class="kit__price">${money(k.price)}</span><span>${itemCount(k)} items</span></p>
-          <button class="kit__add" type="button" data-add="${id}" aria-label="Add ${esc(k.name)} to cart">Add to cart <i class="ph ph-plus" aria-hidden="true"></i></button>
+          ${k.price == null
+            ? `<a class="kit__add" href="dealers.html#quote">Request a quote <i class="ph ph-arrow-right" aria-hidden="true"></i></a>`
+            : `<button class="kit__add" type="button" data-add="${id}" aria-label="Add ${esc(k.name)} to cart">Add to cart <i class="ph ph-plus" aria-hidden="true"></i></button>`}
         </div>
       </li>`;
   };
@@ -434,40 +418,18 @@
 
   /* ---------- The schedule board ---------- */
 
-  const reserve = (s, cls, label) => `<button class="btn ${cls}" type="button" data-add="class" data-variant="${s.mil}, ${CLASS.time}, ${esc(s.where)}">${label}<span class="vh">, ${s.long}</span></button>`;
-
+  /* Classes are scheduled on request, so the board is one line and a way to ask. */
   $$('[data-board]').forEach(el => {
-    const all = SESSIONS.map(session);
-    const next = all[0];
-    if (el.dataset.board === 'next') {
-      el.innerHTML = `
-        <div class="sched__next">
-          <p class="sched__date"><span class="vh">Next class: </span>${next.mil.split(' ').map(w => `<span>${w}</span>`).join(' ')}</p>
-          <p class="sched__line">Next class. ${next.long}, ${CLASS.time}, ${esc(next.where)}.</p>
-          <div class="sched__buy">
-            <p class="sched__price">${money(CLASS.price)}</p>
-            ${reserve(next, 'btn--orange', 'Reserve a seat')}
-            <a class="link" href="classes.html#dates">All class dates <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
-          </div>
-        </div>`;
-      return;
-    }
-    /* Classes page: every date under its month. */
-    const months = [];
-    all.forEach((s, i) => {
-      let m = months.find(x => x.name === s.month);
-      if (!m) months.push(m = { name: s.month, rows: [] });
-      m.rows.push(`
-        <li${i ? '' : ' class="is-next"'}>
-          <span class="month__day" aria-hidden="true">${s.dd}</span>
-          <span class="month__when">${s.long}${i ? '' : '<span class="month__tag">Next class</span>'}</span>
-          <span class="month__where">${esc(s.where)}, ${CLASS.time}</span>
-          ${reserve(s, i ? 'btn--line btn--sm' : 'btn--orange btn--sm', 'Reserve')}
-        </li>`);
-    });
+    const home = el.dataset.board === 'next';
     el.innerHTML = `
-      <div class="months">${months.map(m => `<section class="month"><h3 class="month__name">${m.name}</h3><ol>${m.rows.join('')}</ol></section>`).join('')}</div>
-      <p class="sched__foot"><b>${money(CLASS.price)}</b> a seat. Every class runs ${CLASS.time}, in person.</p>`;
+      <div class="sched__next">
+        <p class="sched__line">We schedule classes as requests come in. Tell us who is coming and we will set a date. In person, across South Florida.</p>
+        <div class="sched__buy">
+          <p class="sched__price">${money(CLASS.price)} <span class="sched__per">a seat</span></p>
+          <a class="btn btn--orange" href="contact.html">Schedule a class</a>
+          ${home ? '<a class="link" href="classes.html">About the class <i class="ph ph-arrow-right" aria-hidden="true"></i></a>' : ''}
+        </div>
+      </div>`;
   });
 
   /* ---------- The Treasure Coast map ----------
@@ -586,7 +548,13 @@
         colors.innerHTML = `<legend>Case color</legend><div class="choice">${k.colors.map((c, i) => `<label><input type="radio" name="color" value="${c}"${i ? '' : ' checked'}><span style="--sw:${SWATCH[c] || ''}">${c}</span></label>`).join('')}</div>`;
       }
     }
-    $$('[data-add-kit]').forEach(b => { b.dataset.add = id; b.setAttribute('aria-label', `Add ${k.name} to cart`); });
+    $$('[data-add-kit]').forEach(b => {
+      if (k.price != null) { b.dataset.add = id; b.setAttribute('aria-label', `Add ${k.name} to cart`); return; }
+      const a = document.createElement('a');
+      a.className = b.className; a.href = 'dealers.html#quote'; a.textContent = 'Request a quote';
+      b.replaceWith(a);
+    });
+    if (k.price == null) $$('.p-qty').forEach(n => { n.hidden = true; });
 
     const spec = [
       ['Code', k.code],
@@ -598,7 +566,8 @@
       ['Ready to use', 'Packed and organized. Open, grab, and work.'],
       ['Ships from', 'Port St. Lucie, Florida'],
       ['Shipping', `Calculated at checkout.`],
-      ['Restock', `Restock packs replace what you use.`],
+      k.price == null ? ['Custom', 'Loadout and case branding can be customized. Priced to order.'] : null,
+      ['Restock', `Replacement supplies as a one-time order or on a subscription.`],
       ['With the class', `Pair this kit with the <a href="classes.html">8-hour trauma class</a>, ${money(CLASS.price)}.`]
     ].filter(Boolean);
     set('spec', spec.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join(''));
